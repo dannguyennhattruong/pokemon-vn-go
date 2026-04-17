@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Pokemon VN GO</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/gaming.css" />
+  <link rel="stylesheet" href="css/ux-polish.css" />
+  <link rel="stylesheet" href="css/gaming-menu.css" />
+  <link rel="stylesheet" href="css/splash.css" />
+</head>
+<body>
+  <!-- Splash Screen -->
+  <div id="splash-screen" class="splash-screen">
+    <div class="splash-bg"></div>
+    <canvas id="splash-canvas"></canvas>
+    <div class="splash-particles" id="splash-particles"></div>
+    <div class="splash-content">
+      <!-- Logo with animated rings -->
+      <div class="splash-logo">
+        <div class="splash-ring splash-ring-1"></div>
+        <div class="splash-ring splash-ring-2"></div>
+        <div class="splash-ring splash-ring-3"></div>
+        <div class="splash-logo-icon">🐉</div>
+      </div>
+
+      <!-- Title -->
+      <div class="splash-title-wrap">
+        <div class="splash-title-line"></div>
+        <h1 class="splash-title">
+          <span class="splash-title-sub">POKEMON</span>
+          <span class="splash-title-main">VN GO</span>
+        </h1>
+        <div class="splash-title-line"></div>
+      </div>
+      <p class="splash-tagline">Explore Vietnam &bull; Catch legendary monsters</p>
+
+      <!-- Version + Lang -->
+      <div class="splash-meta">
+        <span class="splash-version">v1.0.0</span>
+        <div class="splash-lang">
+          <button class="lang-btn" onclick="switchSplashLang('vi', this)">🇻🇳</button>
+          <button class="lang-btn lang-active" onclick="switchSplashLang('en', this)">🇺🇸</button>
+          <button class="lang-btn" onclick="switchSplashLang('ko', this)">🇰🇷</button>
+        </div>
+      </div>
+
+      <!-- Play button -->
+      <button class="splash-play-btn" onclick="exitSplash()">
+        <div class="splash-play-inner">
+          <span class="splash-play-icon">▶</span>
+          <span class="splash-play-text">START ADVENTURE</span>
+        </div>
+        <div class="splash-play-border"></div>
+      </button>
+
+      <!-- Tips -->
+      <div class="splash-tip" id="splash-tip"></div>
+    </div>
+  </div>
+
+  <!-- Auth Screen -->
+  <div id="auth-screen" class="screen">
+    <canvas id="particles-canvas"></canvas>
+    <div class="auth-container">
+      <div class="logo-wrapper">
+        <div class="logo-glow"></div>
+        <div class="logo-icon">🐉</div>
+      </div>
+      <h1 class="game-title">
+        <span class="title-line">POKEMON</span>
+        <span class="title-vn">VN GO</span>
+      </h1>
+      <p class="game-subtitle">Kham pha Viet Nam &bull; Bat quai vat huyen thoai</p>
+
+      <div id="login-form" class="auth-form">
+        <div class="input-group">
+          <span class="input-icon">👤</span>
+          <input type="text" id="login-username" placeholder="Ten dang nhap" autocomplete="username" />
+        </div>
+        <div class="input-group">
+          <span class="input-icon">🔒</span>
+          <input type="password" id="login-password" placeholder="Mat khau" autocomplete="current-password" />
+        </div>
+        <button onclick="login()" class="btn btn-primary">
+          <span>Bat dau hanh trinh</span>
+          <span class="btn-arrow">→</span>
+        </button>
+        <p class="auth-switch">Chua co tai khoan? <a href="#" onclick="showRegister()">Dang ky ngay</a></p>
+      </div>
+
+      <div id="register-form" class="auth-form" style="display:none">
+        <div class="input-group">
+          <span class="input-icon">👤</span>
+          <input type="text" id="reg-username" placeholder="Ten dang nhap" />
+        </div>
+        <div class="input-group">
+          <span class="input-icon">📧</span>
+          <input type="email" id="reg-email" placeholder="Email" />
+        </div>
+        <div class="input-group">
+          <span class="input-icon">🔒</span>
+          <input type="password" id="reg-password" placeholder="Mat khau" />
+        </div>
+        <button onclick="register()" class="btn btn-primary">
+          <span>Tao tai khoan</span>
+          <span class="btn-arrow">→</span>
+        </button>
+        <p class="auth-switch">Da co tai khoan? <a href="#" onclick="showLogin()">Dang nhap</a></p>
+      </div>
+      <div id="auth-error" class="error-msg"></div>
+    </div>
+  </div>
+
+  <!-- Game Screen -->
+  <div id="game-screen" class="screen" style="display:none">
+    <div id="map"></div>
+    <div id="map-ambient"></div>
+
+    <!-- Gaming HUD Top -->
+    <div id="hud-top">
+      <button class="hud-avatar-btn" onclick="toggleSidebar()">
+        <div class="hud-avatar-ring"><span>🎮</span></div>
+        <span class="hud-lv-badge" id="hud-level">1</span>
+      </button>
+      <div class="hud-bars">
+        <div class="hud-bar-row">
+          <span class="hud-bar-icon">❤️</span>
+          <div class="hud-xp-track"><div id="xp-fill" class="hud-xp-fill" style="width:0%"></div></div>
+          <span class="hud-bar-text" id="hud-username">Player</span>
+        </div>
+      </div>
+      <div class="hud-currencies">
+        <div class="hud-currency gold"><span class="hud-cur-icon">🪙</span><span id="hud-gold">0</span></div>
+        <div class="hud-currency balls"><span class="hud-cur-icon">🔴</span><span id="hud-pokeballs">0</span></div>
+      </div>
+    </div>
+
+    <!-- Gaming Bottom Nav -->
+    <div id="hud-bottom">
+      <button class="gnav-btn" onclick="openPokedex()">
+        <div class="gnav-icon-wrap"><span>📖</span></div>
+        <span class="gnav-label">Pokedex</span>
+      </button>
+      <button class="gnav-btn" onclick="openInventory()">
+        <div class="gnav-icon-wrap"><span>🎒</span></div>
+        <span class="gnav-label">Tui do</span>
+      </button>
+      <button class="gnav-btn gnav-main" onclick="spawnMonsters()">
+        <div class="gnav-main-ring">
+          <div class="gnav-main-inner"><span>🔍</span></div>
+        </div>
+        <span class="gnav-label">Radar</span>
+      </button>
+      <button class="gnav-btn" onclick="openBattle()">
+        <div class="gnav-icon-wrap"><span>⚔️</span></div>
+        <span class="gnav-label">Battle</span>
+      </button>
+      <button class="gnav-btn" onclick="openQuests()">
+        <div class="gnav-icon-wrap"><span>📋</span><span id="notif-quest" class="gnav-notif" style="display:none"></span></div>
+        <span class="gnav-label">Quest</span>
+      </button>
+    </div>
+
+    <!-- Gaming Sidebar -->
+    <div id="sidebar-overlay" class="sidebar-overlay" onclick="toggleSidebar()" style="display:none"></div>
+    <div id="sidebar" class="sidebar">
+      <!-- Player card -->
+      <div class="gs-player-card">
+        <div class="gs-avatar-big"><span>🎮</span></div>
+        <div class="gs-player-info">
+          <div id="sidebar-name" class="gs-name">Player</div>
+          <div id="sidebar-level" class="gs-level">Lv.1</div>
+        </div>
+        <div class="gs-stats-row">
+          <div class="gs-stat"><span class="gs-stat-i">🪙</span><span id="sidebar-gold" class="gs-stat-v gold-text">0</span></div>
+          <div class="gs-stat"><span class="gs-stat-i">🔴</span><span id="sidebar-balls" class="gs-stat-v">0</span></div>
+          <div class="gs-stat"><span class="gs-stat-i">⭐</span><span id="sidebar-xp2" class="gs-stat-v">0</span></div>
+        </div>
+      </div>
+
+      <!-- Quick actions grid -->
+      <div class="gs-grid">
+        <button class="gs-tile" onclick="openProfile(); toggleSidebar()"><span class="gs-tile-i">👤</span><span class="gs-tile-t">Ho so</span></button>
+        <button class="gs-tile" onclick="openShop(); toggleSidebar()"><span class="gs-tile-i">🏪</span><span class="gs-tile-t">Shop</span></button>
+        <button class="gs-tile gs-tile-hot" onclick="openSpinWheel(); toggleSidebar()"><span class="gs-tile-i">🎰</span><span class="gs-tile-t">Quay</span><span class="gs-tile-badge">FREE</span></button>
+        <button class="gs-tile" onclick="openMysteryBoxUI(); toggleSidebar()"><span class="gs-tile-i">📦</span><span class="gs-tile-t">Hop</span></button>
+        <button class="gs-tile" onclick="openEggs(); toggleSidebar()"><span class="gs-tile-i">🥚</span><span class="gs-tile-t">Trung</span></button>
+        <button class="gs-tile" onclick="openBreeding(); toggleSidebar()"><span class="gs-tile-i">🧬</span><span class="gs-tile-t">Lai tao</span></button>
+        <button class="gs-tile" onclick="openCollection(); toggleSidebar()"><span class="gs-tile-i">📚</span><span class="gs-tile-t">Suu tap</span></button>
+        <button class="gs-tile" onclick="openQuiz(); toggleSidebar()"><span class="gs-tile-i">🧠</span><span class="gs-tile-t">Quiz</span></button>
+      </div>
+
+      <!-- Menu list -->
+      <div class="gs-menu">
+        <button onclick="openFriends(); toggleSidebar()"><span>🤝</span> Ban be</button>
+        <button onclick="openAchievements(); toggleSidebar()"><span>🏅</span> Thanh tich</button>
+        <button onclick="openLeaderboard(); toggleSidebar()"><span>🏆</span> Xep hang</button>
+        <button onclick="openEvents(); toggleSidebar()"><span>🎪</span> Su kien</button>
+        <button onclick="openDaily(); toggleSidebar()"><span>🎁</span> Thuong ngay</button>
+      </div>
+
+      <!-- Footer -->
+      <div class="gs-footer">
+        <button onclick="toggleSound()"><span>🔊</span> <span id="sound-label">ON</span></button>
+        <button onclick="cycleLang()"><span>🌐</span> <span id="lang-label">VI</span></button>
+        <button onclick="centerOnPlayer(); toggleSidebar()"><span>📍</span> Vi tri</button>
+        <button onclick="logout(); toggleSidebar()" id="sidebar-logout"><span>🚪</span> Thoat</button>
+      </div>
+    </div>
+
+    <!-- Tutorial Overlay -->
+    <div id="tutorial-overlay" class="tutorial-overlay" style="display:none">
+      <div class="tutorial-card">
+        <div id="tutorial-content"></div>
+        <div class="tutorial-dots" id="tutorial-dots"></div>
+        <button class="btn btn-primary" onclick="nextTutorialStep()" id="tutorial-btn">Tiep theo →</button>
+      </div>
+    </div>
+
+    <!-- GPS floating button (right side) -->
+    <button class="gps-float-btn" onclick="refreshLocation()">🔄</button>
+
+    <!-- Notification toast (improved) -->
+    <div id="toast" class="toast">
+      <span id="toast-icon" class="toast-icon"></span>
+      <span id="toast-text"></span>
+    </div>
+
+    <!-- Loading overlay -->
+    <div id="loading-overlay" class="loading-overlay" style="display:none">
+      <div class="loading-spinner"></div>
+    </div>
+
+    <!-- All modals are loaded from game.js dynamically or kept inline -->
+    <!-- Profile Modal -->
+    <div id="profile-modal" class="modal" style="display:none">
+      <div class="modal-content modal-large">
+        <div class="modal-header">
+          <h2>👤 Ho So</h2>
+          <button onclick="closeModal('profile-modal')" class="btn-close">✕</button>
+        </div>
+        <div id="profile-content"></div>
+      </div>
+    </div>
+
+    <!-- Encounter, Pokedex, Inventory, Shop, Battle, Gym, Quest, Eggs, Leaderboard, Events, Friends, Breeding, Daily, Evolution, Monster Detail, Use Item, Sell, Landmark modals -->
+    <!-- These are generated dynamically or kept in separate modal container -->
+    <div id="modal-container"></div>
+
+    <!-- Catch animation overlay -->
+    <div id="catch-overlay" class="catch-overlay" style="display:none">
+      <div class="catch-sparkles" id="catch-sparkles"></div>
+    </div>
+
+    <!-- Pokeball throw animation -->
+    <div id="pokeball-anim" class="pokeball-anim" style="display:none">
+      <div class="pokeball-throw-container">
+        <div id="pokeball-ball" class="pokeball-ball">
+          <div class="pokeball-top"></div>
+          <div class="pokeball-line"></div>
+          <div class="pokeball-center"><div class="pokeball-btn"></div></div>
+          <div class="pokeball-bottom"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/particles.js"></script>
+  <script src="js/sounds.js"></script>
+  <script src="js/music.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/weather.js"></script>
+  <script src="js/game.js"></script>
+
+  <!-- Inject all modal HTML that game.js expects -->
+  <script>
+  document.getElementById('modal-container').innerHTML = `
+    <!-- Encounter fullscreen -->
+    <div id="encounter-modal" class="encounter-fullscreen" style="display:none">
+      <div id="encounter-scene" class="enc-scene">
+        <div class="enc-scene-layer enc-scene-bg" id="enc-bg-layer"></div>
+        <div class="enc-scene-layer enc-scene-mid" id="enc-mid-layer"></div>
+        <div class="enc-scene-layer enc-scene-fx" id="enc-fx-layer"></div>
+        <div class="enc-scene-layer enc-scene-particles" id="enc-particles"></div>
+      </div>
+      <button onclick="closeEncounter()" class="enc-close-btn">✕</button>
+      <div class="enc-content">
+        <div class="enc-monster-area">
+          <div class="enc-ring-outer"></div>
+          <div class="enc-ring-inner"></div>
+          <div id="encounter-sprite" class="enc-sprite"></div>
+        </div>
+        <div class="enc-info-area">
+          <h2 id="encounter-name" class="enc-name"></h2>
+          <p id="encounter-name-en" class="enc-name-en"></p>
+          <div id="encounter-info" class="enc-tags"></div>
+          <div id="encounter-stats" class="enc-stats"></div>
+        </div>
+        <div class="enc-actions">
+          <button onclick="startCatchMinigame()" class="enc-catch-btn" id="catch-btn">
+            <div class="enc-pokeball"><div class="enc-pb-top"></div><div class="enc-pb-mid"></div><div class="enc-pb-dot"></div><div class="enc-pb-bot"></div></div>
+            <span>Nem Pokeball!</span>
+          </button>
+          <button onclick="closeEncounter()" class="enc-run-btn">Bo chay →</button>
+        </div>
+        <div id="encounter-result" class="enc-result"></div>
+      </div>
+    </div>
+
+    <!-- Pokedex -->
+    <div id="pokedex-modal" class="modal" style="display:none">
+      <div class="modal-content modal-large">
+        <div class="modal-header"><div><h2>📖 Pokedex Viet Nam</h2><p class="modal-subtitle" id="pokedex-count"></p></div><button onclick="closeModal('pokedex-modal')" class="btn-close">✕</button></div>
+        <div class="modal-tabs">
+          <button class="tab active" onclick="filterPokedex('all', this)">🗺️ Tat ca</button>
+          <button class="tab" onclick="filterPokedex('north', this)">🏔️ Bac</button>
+          <button class="tab" onclick="filterPokedex('central', this)">🏖️ Trung</button>
+          <button class="tab" onclick="filterPokedex('south', this)">🌴 Nam</button>
+        </div>
+        <div class="search-box"><span class="search-icon">🔍</span><input type="text" id="pokedex-search" placeholder="Tim quai vat..." oninput="searchPokedex(this.value)" /></div>
+        <div id="pokedex-list" class="monster-list"></div>
+      </div>
+    </div>
+
+    <!-- Inventory -->
+    <div id="inventory-modal" class="modal" style="display:none">
+      <div class="modal-content modal-large">
+        <div class="modal-header"><div><h2>🎒 Tui do</h2><p class="modal-subtitle" id="inventory-count"></p></div><button onclick="closeModal('inventory-modal')" class="btn-close">✕</button></div>
+        <div class="modal-tabs">
+          <button class="tab active" onclick="switchInventoryTab('monsters', this)">🐉 Quai vat</button>
+          <button class="tab" onclick="switchInventoryTab('items', this)">🧪 Items</button>
+        </div>
+        <div id="inventory-monsters-tab"><div id="inventory-list" class="monster-list"></div></div>
+        <div id="inventory-items-tab" style="display:none"><div id="inventory-items-list"></div></div>
+      </div>
+    </div>
+
+    <!-- Shop -->
+    <div id="shop-modal" class="modal" style="display:none">
+      <div class="modal-content modal-large">
+        <div class="modal-header"><div><h2>🏪 Cua Hang</h2><p class="modal-subtitle">🪙 <span id="shop-gold">0</span> Gold</p></div><button onclick="closeModal('shop-modal')" class="btn-close">✕</button></div>
+        <div class="modal-tabs">
+          <button class="tab active" onclick="filterShop('all', this)">Tat ca</button>
+          <button class="tab" onclick="filterShop('potion', this)">🧪 Thuoc</button>
+          <button class="tab" onclick="filterShop('booster', this)">💎 Chi so</button>
+          <button class="tab" onclick="filterShop('ball', this)">🔴 Ball</button>
+          <button class="tab" onclick="filterShop('special', this)">⭐ Dac biet</button>
+        </div>
+        <div id="shop-list" class="shop-list"></div>
+        <div class="shop-section"><h3 style="margin:1rem 0 0.5rem;font-size:0.85rem;color:var(--text-dim)">🎒 Items cua ban</h3><div id="shop-player-items"></div></div>
+      </div>
+    </div>
+
+    <!-- Battle -->
+    <div id="battle-modal" class="modal" style="display:none">
+      <div class="modal-content battle-content">
+        <div class="battle-header"><h2>⚔️ BATTLE</h2></div>
+        <!-- Pick monster -->
+        <div id="battle-pick" class="battle-pick"><p class="battle-pick-title">Choose your monster:</p><div id="battle-pick-list" class="monster-list"></div></div>
+        <!-- Arena -->
+        <div id="battle-arena" class="battle-arena" style="display:none">
+          <div class="battle-fighters">
+            <div class="battle-fighter fighter-player">
+              <div id="battle-player-sprite" class="battle-sprite"></div>
+              <div class="battle-fighter-info">
+                <span id="battle-player-name" class="battle-fighter-name"></span>
+                <div class="battle-hp-bar"><div id="battle-player-hp-fill" class="battle-hp-fill hp-player"></div></div>
+                <span id="battle-player-hp-text" class="battle-hp-text"></span>
+              </div>
+            </div>
+            <div class="battle-vs">VS</div>
+            <div class="battle-fighter fighter-opponent">
+              <div id="battle-opponent-sprite" class="battle-sprite"></div>
+              <div class="battle-fighter-info">
+                <span id="battle-opponent-name" class="battle-fighter-name"></span>
+                <div class="battle-hp-bar"><div id="battle-opponent-hp-fill" class="battle-hp-fill hp-opponent"></div></div>
+                <span id="battle-opponent-hp-text" class="battle-hp-text"></span>
+              </div>
+            </div>
+          </div>
+          <!-- Battle action area -->
+          <div id="battle-log" class="battle-log"></div>
+          <div id="battle-actions" class="battle-actions">
+            <div class="battle-action-row">
+              <button class="battle-auto-btn" id="battle-auto-btn" onclick="toggleBattleAuto()">
+                <span>🤖</span> AUTO
+              </button>
+              <button class="battle-skill-btn" id="battle-next-btn" onclick="playNextRound()">
+                NEXT TURN →
+              </button>
+            </div>
+            <div class="battle-skills" id="battle-skills" style="display:none"></div>
+          </div>
+          <div id="battle-result" class="battle-result" style="display:none"></div>
+          <button id="battle-close-btn" onclick="closeModal('battle-modal')" class="btn btn-run" style="display:none;margin-top:0.5rem">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Daily -->
+    <div id="daily-modal" class="modal" style="display:none">
+      <div class="modal-content"><div class="modal-header"><h2>🎁 Thuong Ngay</h2><button onclick="closeModal('daily-modal')" class="btn-close">✕</button></div><div id="daily-streak" class="daily-streak"></div><div id="daily-rewards-grid" class="daily-rewards-grid"></div><div id="daily-claim-area" style="margin-top:1rem;text-align:center"></div></div>
+    </div>
+
+    <!-- Landmark -->
+    <div id="landmark-modal" class="modal" style="display:none">
+      <div class="modal-content landmark-content">
+        <button onclick="closeModal('landmark-modal')" class="btn-close landmark-close">✕</button>
+        <div id="landmark-icon" class="landmark-icon-big"></div>
+        <h2 id="landmark-name" class="landmark-title"></h2>
+        <p id="landmark-desc" class="landmark-desc"></p>
+        <div id="landmark-type-label"></div>
+        <div id="landmark-year" class="landmark-year"></div>
+        <div id="landmark-lore" class="landmark-lore"></div>
+        <button id="landmark-visit-btn" onclick="visitPokestop()" class="btn btn-pokestop" style="display:none"><span>🔵</span> Ghe tham - Nhan Pokeball!</button>
+        <div id="landmark-result" class="landmark-result"></div>
+      </div>
+    </div>
+
+    <!-- Monster Detail -->
+    <div id="monster-detail-modal" class="modal" style="display:none">
+      <div class="modal-content monster-detail-content">
+        <button onclick="closeModal('monster-detail-modal')" class="btn-close" style="position:absolute;top:12px;right:12px;z-index:2">✕</button>
+        <div id="detail-bg" class="encounter-bg"></div>
+        <div style="position:relative;z-index:1;padding:1.5rem">
+          <div style="text-align:center"><div id="detail-sprite" class="monster-sprite"></div><h2 id="detail-name" class="encounter-title" style="margin-top:0.8rem"></h2><p id="detail-name-en" class="encounter-subtitle"></p><div id="detail-tags" class="monster-info"></div></div>
+          <div id="detail-stats-grid" class="detail-stats-grid"></div>
+          <div id="detail-skill" class="detail-skill"></div>
+          <div id="detail-lore" class="detail-lore"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Evolution -->
+    <div id="evolution-modal" class="modal" style="display:none">
+      <div class="modal-content" style="text-align:center;max-width:380px;overflow:hidden;position:relative">
+        <div id="evo-bg" class="evo-bg"></div>
+        <div style="position:relative;z-index:1;padding:1rem">
+          <h2 style="margin-bottom:1rem;font-size:1.1rem">🌟 TIEN HOA!</h2>
+          <div class="evo-animation"><div class="evo-from"><div id="evo-from-sprite" class="evo-sprite"></div><p id="evo-from-name" class="evo-name"></p></div><div class="evo-arrow" id="evo-arrow">→</div><div class="evo-to"><div id="evo-to-sprite" class="evo-sprite"></div><p id="evo-to-name" class="evo-name"></p></div></div>
+          <div id="evo-stats-change" class="evo-stats-change"></div>
+          <button id="evo-btn" class="btn btn-primary" onclick="doEvolve()" style="margin-top:0.8rem"><span>✨ Tien hoa ngay!</span></button>
+          <button class="btn btn-run" onclick="closeModal('evolution-modal')" style="margin-top:0.4rem">De sau</button>
+          <div id="evo-result" class="evo-result"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Use Item -->
+    <div id="use-item-modal" class="modal" style="display:none">
+      <div class="modal-content modal-large">
+        <div class="modal-header"><div><h2 id="use-item-title">Chon quai vat</h2><p class="modal-subtitle" id="use-item-desc"></p></div><button onclick="closeModal('use-item-modal')" class="btn-close">✕</button></div>
+        <div id="use-item-selected" class="use-item-selected"></div>
+        <p style="font-size:0.8rem;color:var(--text-dim);margin-bottom:0.5rem;text-align:center">Tap vao quai vat:</p>
+        <div id="use-item-list" class="monster-list"></div>
+      </div>
+    </div>
+
+    <!-- Sell -->
+    <div id="sell-modal" class="modal" style="display:none">
+      <div class="modal-content" style="text-align:center;max-width:340px">
+        <h2 style="margin-bottom:0.5rem">Ban quai vat?</h2>
+        <div id="sell-monster-info" style="margin-bottom:0.8rem"></div>
+        <div style="display:flex;gap:0.5rem"><button class="btn btn-run" onclick="closeModal('sell-modal')" style="flex:1">Huy</button><button class="btn btn-primary" onclick="confirmSell()" style="flex:1">Ban</button></div>
+      </div>
+    </div>
+
+    <!-- Quests -->
+    <div id="quest-modal" class="modal" style="display:none">
+      <div class="modal-content modal-large">
+        <div class="modal-header"><div><h2>📋 Nhiem Vu</h2><p class="modal-subtitle" id="quest-badges-info"></p></div><button onclick="closeModal('quest-modal')" class="btn-close">✕</button></div>
+        <div id="quest-badges-row" class="quest-badges-row"></div>
+        <div id="quest-list"></div>
+      </div>
+    </div>
+
+    <!-- Gym -->
+    <div id="gym-modal" class="modal" style="display:none">
+      <div class="modal-content" style="max-width:400px">
+        <div class="modal-header"><div><h2 id="gym-title">🏟️ Gym</h2><p class="modal-subtitle" id="gym-subtitle"></p></div><button onclick="closeModal('gym-modal')" class="btn-close">✕</button></div>
+        <div id="gym-leader-info" style="text-align:center;margin-bottom:0.8rem"></div>
+        <div id="gym-team" class="monster-list"></div>
+        <div id="gym-action" style="margin-top:0.8rem"></div>
+      </div>
+    </div>
+
+    <div id="gym-pick-modal" class="modal" style="display:none">
+      <div class="modal-content modal-large"><div class="modal-header"><h2>Chon quai vat</h2><button onclick="closeModal('gym-pick-modal')" class="btn-close">✕</button></div><div id="gym-pick-list" class="monster-list"></div></div>
+    </div>
+
+    <div id="gym-result-modal" class="modal" style="display:none">
+      <div class="modal-content" style="text-align:center;max-width:360px"><div id="gym-result-content"></div><button class="btn btn-primary" onclick="closeModal('gym-result-modal')" style="margin-top:1rem">Dong</button></div>
+    </div>
+
+    <!-- Eggs -->
+    <div id="eggs-modal" class="modal" style="display:none">
+      <div class="modal-content modal-large"><div class="modal-header"><h2>🥚 Trung</h2><button onclick="closeModal('eggs-modal')" class="btn-close">✕</button></div><div id="eggs-list"></div></div>
+    </div>
+
+    <!-- Leaderboard -->
+    <div id="leaderboard-modal" class="modal" style="display:none">
+      <div class="modal-content modal-large">
+        <div class="modal-header"><h2>🏆 Xep Hang</h2><button onclick="closeModal('leaderboard-modal')" class="btn-close">✕</button></div>
+        <div class="modal-tabs"><button class="tab active" onclick="loadLeaderboard('level',this)">Level</button><button class="tab" onclick="loadLeaderboard('catches',this)">Bat</button><button class="tab" onclick="loadLeaderboard('battles',this)">Tran</button><button class="tab" onclick="loadLeaderboard('gold',this)">Gold</button></div>
+        <div id="leaderboard-list"></div>
+      </div>
+    </div>
+
+    <!-- Events -->
+    <div id="events-modal" class="modal" style="display:none">
+      <div class="modal-content modal-large"><div class="modal-header"><h2>🎪 Su Kien</h2><button onclick="closeModal('events-modal')" class="btn-close">✕</button></div><div id="events-list"></div></div>
+    </div>
+
+    <!-- Friends -->
+    <div id="friends-modal" class="modal" style="display:none">
+      <div class="modal-content modal-large">
+        <div class="modal-header"><h2>🤝 Ban Be</h2><button onclick="closeModal('friends-modal')" class="btn-close">✕</button></div>
+        <div id="friends-code"></div>
+        <div class="add-friend-group">
+          <input type="text" id="add-friend-input" placeholder="Nhap ma hoac username..." />
+          <button onclick="addFriend()">Them</button>
+        </div>
+        <h3 style="font-size:0.8rem;margin-bottom:0.5rem;color:rgba(255,255,255,0.4)">🟢 Ban be</h3>
+        <div id="friends-list"></div>
+        <h3 style="font-size:0.8rem;margin:0.8rem 0 0.5rem;color:rgba(255,255,255,0.4)">🔄 Yeu cau trao doi</h3>
+        <div id="trades-list"></div>
+      </div>
+    </div>
+
+    <!-- Breeding -->
+    <div id="breeding-modal" class="modal" style="display:none">
+      <div class="modal-content modal-large">
+        <div class="modal-header"><h2>🧬 Lai Tao</h2><button onclick="closeModal('breeding-modal')" class="btn-close">✕</button></div>
+        <div id="breeding-status"></div>
+        <div id="breeding-pick" style="display:none"><p style="font-size:0.8rem;color:var(--text-dim);margin-bottom:0.5rem;text-align:center">Chon 2 quai vat:</p><div id="breeding-list" class="monster-list"></div><button id="breeding-start-btn" class="btn btn-primary" onclick="startBreed()" style="margin-top:0.8rem;display:none"><span>🧬 Bat dau!</span></button></div>
+      </div>
+    </div>
+  `;
+  </script>
+</body>
+</html>

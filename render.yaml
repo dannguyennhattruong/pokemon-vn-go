@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: pokemon-vn-go
+    runtime: node
+    buildCommand: npm install && npm run db:init
+    startCommand: npm start
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: NODE_ENV
+        value: production
